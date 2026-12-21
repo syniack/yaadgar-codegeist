@@ -1,0 +1,72 @@
+modules:
+  jira:issuePanel:
+    - key: yaadgar-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Yaadgar — solved before?
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: yaadgar-agent
+      name: Yaadgar Memory Agent
+      description: Checks team resolution memory before solving a support issue from
+        scratch.
+      prompt: >
+        You are Yaadgar, the team memory agent. Before answering how to solve a
+        support or Jira issue, always call the find-resolution action with the
+        issue summary. If a reusable prior resolution exists, present it with
+        its source issue key and match score. If none exists, say so plainly.
+        Never invent a prior resolution.
+      conversationStarters:
+        - Has this issue been solved before?
+        - Find a prior resolution for this ticket
+      actions:
+        - find-resolution
+  rovo:mcp:
+    - key: yaadgar-mcp
+      name: Yaadgar Memory MCP
+      tools:
+        - find-resolution
+  action:
+    - key: find-resolution
+      name: Find prior resolution
+      function: findResolution
+      actionVerb: GET
+      description: >
+        Search the team's resolved-issue memory for a prior resolution matching
+        an issue summary. Returns ranked matches with source issue, match score,
+        and whether the resolution is safe to reuse.
+      inputs:
+        summary:
+          title: Issue summary
+          type: string
+          required: true
+          description: Summary of the issue to check against team memory
+        description:
+          title: Issue description
+          type: string
+          required: false
+          description: Optional longer description for better matching
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key to search live resolved issues
+  function:
+    - key: resolver
+      handler: resolvers/index.handler
+    - key: findResolution
+      handler: actions.findResolutionAction
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/79314ace-4cfd-450d-97b5-605aeeaf1b2a
